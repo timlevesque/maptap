@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Map Tap Leaderboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f1a;
+      color: #fff;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      position: relative;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #f5c842, #ff6b35);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase;
+    }
+
+    header p { color: #888; margin-top: 0.4rem; font-size: 0.9rem; }
+
+    #status {
+      display: inline-block;
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      background: #1e1e30;
+      color: #aaa;
+    }
+    #status.live { color: #4ade80; }
+    #status.error { color: #f87171; }
+
+    .header-links { display: flex; justify-content: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+
+    .header-link {
+      padding: 0.45rem 1.1rem;
+      border-radius: 999px;
+      background: #1e1e30;
+      border: 1px solid #333;
+      color: #ccc;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .header-link:hover { border-color: #f5c842; color: #f5c842; }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+      padding: 0.55rem 1.4rem;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: transparent;
+      color: #888;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { border-color: #555; color: #ccc; }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f5c842, #ff6b35);
+      border-color: transparent;
+      color: #000;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    .podium {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      padding: 0 1rem;
+    }
+
+    .podium-slot {
+      flex: 1;
+      max-width: 220px;
+      text-align: center;
+      border-radius: 12px 12px 0 0;
+      padding: 1.2rem 0.8rem;
+      position: relative;
+    }
+
+    .podium-slot.first  { background: linear-gradient(180deg, #ffd700 0%, #b8860b 100%); min-height: 200px; }
+    .podium-slot.second { background: linear-gradient(180deg, #c0c0c0 0%, #707070 100%); min-height: 160px; }
+    .podium-slot.third  { background: linear-gradient(180deg, #cd7f32 0%, #8b4513 100%); min-height: 130px; }
+
+    .podium-slot .medal { font-size: 1.6rem; display: block; margin-bottom: 0.2rem; }
+    .podium-slot .pod-name { font-weight: 700; font-size: 0.85rem; color: #000; text-shadow: 0 1px 2px rgba(255,255,255,0.3); line-height: 1.3; }
+    .podium-slot .pod-score { font-size: 1.3rem; font-weight: 800; color: #000; margin-top: 0.3rem; }
+    .podium-slot .pod-sub { font-size: 0.75rem; color: #00000088; margin-top: 0.2rem; }
+
+    .podium-slot .pod-rank {
+      position: absolute;
+      bottom: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f0f1a;
+      padding: 0.1rem 0.6rem;
+      border-radius: 6px 6px 0 0;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1a1a2e;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    thead { background: #252540; }
+
+    thead th {
+      padding: 0.9rem 1rem;
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa;
+      font-weight: 600;
+    }
+
+    thead th.num { text-align: right; }
+
+    tbody tr { border-top: 1px solid #ffffff0a; transition: background 0.15s; }
+    tbody tr:hover { background: #ffffff06; }
+    tbody tr.top3 { background: #ffffff05; }
+
+    td { padding: 0.85rem 1rem; font-size: 0.95rem; }
+    td.num { text-align: right; color: #ccc; }
+
+    .rank-cell { font-weight: 700; width: 2.5rem; color: #666; }
+    .rank-cell .medal-sm { font-size: 1.1rem; }
+
+    .player-name { font-weight: 600; color: #fff; }
+
+    .final-score {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #f5c842;
+      text-align: right;
+    }
+
+    .round-score { color: #9ca3af; }
+
+    .bar-cell { width: 120px; padding-right: 1.2rem; }
+
+    .bar-wrap { background: #2a2a45; border-radius: 999px; height: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f5c842, #ff6b35); transition: width 0.6s ease; }
+
+    .sub-label { font-size: 0.75rem; color: #666; }
+
+    #record-card {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      padding: 2rem;
+      background: linear-gradient(135deg, #1e1a00, #2a1800);
+      border: 1px solid #f5c84240;
+      border-radius: 16px;
+    }
+
+    #record-card .rc-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: #f5c842; margin-bottom: 0.5rem; }
+    #record-card .rc-crown { font-size: 3rem; }
+    #record-card .rc-name { font-size: 2rem; font-weight: 800; margin: 0.3rem 0; }
+    #record-card .rc-score { font-size: 3.5rem; font-weight: 900; background: linear-gradient(135deg, #f5c842, #ff6b35); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    #record-card .rc-date { font-size: 0.85rem; color: #666; margin-top: 0.4rem; }
+
+    #loading { text-align: center; padding: 4rem; color: #555; font-size: 1.1rem; }
+
+    footer { text-align: center; margin-top: 2rem; color: #444; font-size: 0.78rem; }
+
+    @media (max-width: 600px) {
+      .bar-cell, .round-col { display: none; }
+      header h1 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗺️ Map Tap</h1>
+    <p>Leaderboard &mdash; Live from Google Sheets</p>
+    <span id="status">Loading...</span>
+    <div class="header-links">
+      <a href="https://maptap.gg/" target="_blank" class="header-link">🎮 Play Today's Game</a>
+      <a href="https://docs.google.com/spreadsheets/d/10y_qs4C1MUCCsMEg70sHJE31YPTJWi_eM53oqFsYdhY/edit?gid=0#gid=0" target="_blank" class="header-link">➕ Add Your Score</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="loading">Fetching scores...</div>
+
+    <div id="main-content" style="display:none">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('latest')">Latest Game</button>
+        <button class="tab-btn" onclick="switchTab('alltime')">All-Time Total</button>
+        <button class="tab-btn" onclick="switchTab('best')">All-Time Best</button>
+      </div>
+
+      <!-- Latest Game -->
+      <div id="tab-latest" class="tab-panel active">
+        <div id="podium-latest" class="podium"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th class="num round-col">R1</th>
+              <th class="num round-col">R2</th>
+              <th class="num round-col">R3</th>
+              <th class="num round-col">R4</th>
+              <th class="num round-col">R5</th>
+              <th class="num">Score</th>
+              <th class="bar-cell"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-latest"></tbody>
+        </table>
+      </div>
+
+      <!-- All-Time Total -->
+      <div id="tab-alltime" class="tab-panel">
+        <div id="podium-alltime" class="podium"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th class="num">Games</th>
+              <th class="num">Total Score</th>
+              <th class="num">Avg Score</th>
+              <th class="bar-cell"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-alltime"></tbody>
+        </table>
+      </div>
+
+      <!-- All-Time Best Single Score -->
+      <div id="tab-best" class="tab-panel">
+        <div id="record-card"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th class="num round-col">R1</th>
+              <th class="num round-col">R2</th>
+              <th class="num round-col">R3</th>
+              <th class="num round-col">R4</th>
+              <th class="num round-col">R5</th>
+              <th class="num">Best Score</th>
+              <th class="num round-col">Date</th>
+              <th class="bar-cell"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-best"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer id="footer"></footer>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwk01WYDuHmMNtdZPQ6o8nJk-eDLiffhkM9mV3hv9z6g3qtc9X6jHkFscxN42keF4PF/exec';
+    const REFRESH_MS = 30000;
+    const MEDALS = ['🥇', '🥈', '🥉'];
+
+    let activeTab = 'latest';
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', ['latest','alltime','best'][i] === tab);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+    }
+
+    function parseRows(rows) {
+      return rows
+        .filter(r => {
+          const name = r['Player'];
+          const score = parseFloat(r['Final Score']);
+          return name && !isNaN(score) && score > 0 && isNaN(parseFloat(name));
+        })
+        .map(r => ({
+          date: r['Date'],
+          name: r['Player'],
+          rounds: [r['Round 1'], r['Round 2'], r['Round 3'], r['Round 4'], r['Round 5']].map(Number),
+          score: parseFloat(r['Final Score']),
+        }));
+    }
+
+    function getLatest(players) {
+      const dates = [...new Set(players.map(p => p.date))].sort((a, b) => new Date(b) - new Date(a));
+      const latestDate = dates[0];
+      return players.filter(p => p.date === latestDate).sort((a, b) => b.score - a.score);
+    }
+
+    function getAllTime(players) {
+      const map = {};
+      players.forEach(p => {
+        if (!map[p.name]) map[p.name] = { name: p.name, total: 0, games: 0 };
+        map[p.name].total += p.score;
+        map[p.name].games += 1;
+      });
+      return Object.values(map)
+        .map(p => ({ ...p, avg: Math.round(p.total / p.games) }))
+        .sort((a, b) => b.total - a.total);
+    }
+
+    function getBest(players) {
+      const map = {};
+      players.forEach(p => {
+        if (!map[p.name] || p.score > map[p.name].score) map[p.name] = p;
+      });
+      return Object.values(map).sort((a, b) => b.score - a.score);
+    }
+
+    function renderPodium(id, players, subFn) {
+      const wrap = document.getElementById(id);
+      // Group players into podium tiers by score
+      const tiers = [];
+      players.forEach(p => {
+        const s = p.score !== undefined ? p.score : p.total;
+        const last = tiers[tiers.length - 1];
+        if (last && (last[0].score !== undefined ? last[0].score : last[0].total) === s) {
+          last.push(p);
+        } else {
+          tiers.push([p]);
+        }
+      });
+      const podiumTiers = tiers.slice(0, 3); // top 3 distinct score tiers
+      const slotOrder = [1, 0, 2]; // render 2nd, 1st, 3rd left-to-right
+      const classes = ['second', 'first', 'third'];
+      const slots = slotOrder.map(i => podiumTiers[i]).filter(Boolean);
+      const classMap = slotOrder.map((orig, i) => ({ cls: classes[i], rank: orig + 1, tier: podiumTiers[orig] })).filter(t => t.tier);
+      wrap.innerHTML = classMap.map(({ cls, rank, tier }) => {
+        const score = tier[0].score !== undefined ? tier[0].score : tier[0].total;
+        return `
+          <div class="podium-slot ${cls}">
+            <span class="medal">${MEDALS[rank - 1]}</span>
+            <div class="pod-name">${tier.map(p => p.name).join('<br>')}</div>
+            <div class="pod-score">${score.toLocaleString()}</div>
+            ${subFn ? `<div class="pod-sub">${subFn(tier[0])}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLatest(players) {
+      const max = players[0]?.score || 1;
+      document.getElementById('tbody-latest').innerHTML = players.map((p, i) => `
+        <tr class="${i < 3 ? 'top3' : ''}">
+          <td class="rank-cell">${i < 3 ? `<span class="medal-sm">${MEDALS[i]}</span>` : i + 1}</td>
+          <td class="player-name">${p.name}</td>
+          ${p.rounds.map(r => `<td class="num round-score round-col">${r}</td>`).join('')}
+          <td class="final-score">${p.score.toLocaleString()}</td>
+          <td class="bar-cell"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round((p.score/max)*100)}%"></div></div></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAllTime(players) {
+      const max = players[0]?.total || 1;
+      document.getElementById('tbody-alltime').innerHTML = players.map((p, i) => `
+        <tr class="${i < 3 ? 'top3' : ''}">
+          <td class="rank-cell">${i < 3 ? `<span class="medal-sm">${MEDALS[i]}</span>` : i + 1}</td>
+          <td class="player-name">${p.name}</td>
+          <td class="num sub-label">${p.games}</td>
+          <td class="final-score">${p.total.toLocaleString()}</td>
+          <td class="num sub-label">${p.avg.toLocaleString()}</td>
+          <td class="bar-cell"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round((p.total/max)*100)}%"></div></div></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBest(players) {
+      const record = players[0];
+      document.getElementById('record-card').innerHTML = `
+        <div class="rc-label">All-Time Record Score</div>
+        <div class="rc-crown">👑</div>
+        <div class="rc-name">${record.name}</div>
+        <div class="rc-score">${record.score.toLocaleString()}</div>
+        <div class="rc-date">${record.date}</div>
+      `;
+      const max = record.score;
+      document.getElementById('tbody-best').innerHTML = players.map((p, i) => `
+        <tr class="${i < 3 ? 'top3' : ''}">
+          <td class="rank-cell">${i < 3 ? `<span class="medal-sm">${MEDALS[i]}</span>` : i + 1}</td>
+          <td class="player-name">${p.name}</td>
+          ${p.rounds.map(r => `<td class="num round-score round-col">${r}</td>`).join('')}
+          <td class="final-score">${p.score.toLocaleString()}</td>
+          <td class="num round-col sub-label">${p.date}</td>
+          <td class="bar-cell"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round((p.score/max)*100)}%"></div></div></td>
+        </tr>
+      `).join('');
+    }
+
+    async function fetchAndRender() {
+      const status = document.getElementById('status');
+      try {
+        const res = await fetch(API_URL + '?t=' + Date.now());
+        const rows = await res.json();
+        const all = parseRows(rows);
+
+        const latest = getLatest(all);
+        const alltime = getAllTime(all);
+        const best = getBest(all);
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+
+        renderPodium('podium-latest', latest);
+        renderLatest(latest);
+
+        renderPodium('podium-alltime', alltime.map(p => ({...p, score: p.total})), p => `${p.games} games · avg ${p.avg}`);
+        renderAllTime(alltime);
+
+        renderBest(best);
+
+        const now = new Date().toLocaleTimeString();
+        status.textContent = `Live · Last updated ${now}`;
+        status.className = 'live';
+        document.getElementById('footer').textContent = `Refreshes every 30s · ${[...new Set(all.map(p=>p.name))].length} players · ${[...new Set(all.map(p=>p.date))].length} games`;
+      } catch (e) {
+        status.textContent = 'Error fetching data';
+        status.className = 'error';
+        console.error(e);
+      }
+    }
+
+    fetchAndRender();
+    setInterval(fetchAndRender, REFRESH_MS);
+  </script>
+</body>
+</html>
